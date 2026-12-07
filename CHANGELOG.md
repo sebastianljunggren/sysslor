@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/sebastianljunggren/sysslor/compare/v1.2.0...v1.3.0) (2026-12-07)
+
+
+### Features
+
+* switch the color scheme from solarized to selenized ([#166](https://github.com/sebastianljunggren/sysslor/issues/166)) ([761dda2](https://github.com/sebastianljunggren/sysslor/commit/761dda214e3e4cff27560332f90aa8163f074678))
+
 ## [1.2.0](https://github.com/sebastianljunggren/sysslor/compare/v1.1.1...v1.2.0) (2026-11-23)
 
 
