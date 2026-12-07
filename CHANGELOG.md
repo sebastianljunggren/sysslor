@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1](https://github.com/sebastianljunggren/sysslor/compare/v1.3.0...v1.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep group pills on one line instead of breaking them ([#173](https://github.com/sebastianljunggren/sysslor/issues/173)) ([c55acf8](https://github.com/sebastianljunggren/sysslor/commit/c55acf81f3f6c8615f60c8be135c0d1bba43df8d))
+* replace event streams that hang or go silent after a network change ([#172](https://github.com/sebastianljunggren/sysslor/issues/172)) ([bfa70bb](https://github.com/sebastianljunggren/sysslor/commit/bfa70bb2552201fbf42e6823f6f123a1a25382c2))
+
 ## [1.3.0](https://github.com/sebastianljunggren/sysslor/compare/v1.2.0...v1.3.0) (2026-12-07)
 
 
