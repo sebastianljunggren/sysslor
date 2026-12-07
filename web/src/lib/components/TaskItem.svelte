@@ -94,6 +94,7 @@
           <span
             class="group"
             class:colored={group.color !== null}
+            title={group.name}
             style:--group-color={group.color ? `var(--${group.color})` : undefined}>{group.name}</span
           >
         {/if}
@@ -190,7 +191,13 @@
     color: var(--danger);
   }
 
+  /* inline-block + nowrap so a pill that doesn't fit wraps whole instead of splitting its border. */
   .group {
+    display: inline-block;
+    max-width: calc(100% - 0.25rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     margin-left: 0.25rem;
     padding: 0.05rem 0.5rem;
     border: 1px solid var(--border);
