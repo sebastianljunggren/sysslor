@@ -54,8 +54,8 @@ DATABASE_URL=sqlite://target/sqlx-dev.db cargo sqlx prepare -- --all-targets
 - Svelte: runes only (`$state`, `$derived`, `$props`, `$effect`). No `export let`, no
   `$:` statements, no stores for component state.
 - Styling: plain CSS with `light-dark()` for colors. No CSS frameworks.
-- Colors: Solarized only. Use the semantic tokens (`--fg`, `--surface`, `--accent`, ...) or
-  the palette variables (`--base03`..`--base3`, `--blue`, ...) defined in
+- Colors: Selenized only. Use the semantic tokens (`--fg`, `--surface`, `--accent`, ...) or
+  the palette variables (`--bg-0`..`--fg-1`, `--blue`, ...) defined in
   `web/src/lib/components/Shell.svelte`. No raw color literals anywhere else, except
   where CSS variables can't reach.
 - UI strings: Paraglide messages in `web/messages/{en,sv}.json`, used as `m.key()`. Every
