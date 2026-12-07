@@ -45,7 +45,7 @@ pub struct ProjectView {
     pub tasks: Vec<TaskView>,
 }
 
-/// A Solarized accent, named like the palette variables in the UI.
+/// A Selenized accent, named like the palette variables in the UI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]

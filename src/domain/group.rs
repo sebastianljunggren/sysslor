@@ -2,7 +2,7 @@ use super::Collator;
 
 pub type GroupId = i64;
 
-/// An accent from the Solarized palette, used to tell groups apart at a glance.
+/// An accent from the Selenized palette, used to tell groups apart at a glance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GroupColor {
     Yellow,

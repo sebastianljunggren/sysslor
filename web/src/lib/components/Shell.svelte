@@ -127,32 +127,32 @@
   :global(:root) {
     color-scheme: light dark;
     font-family: system-ui, sans-serif;
-    /* Solarized palette, the only color literals in the app. */
-    --base03: #002b36;
-    --base02: #073642;
-    --base01: #586e75;
-    --base00: #657b83;
-    --base0: #839496;
-    --base1: #93a1a1;
-    --base2: #eee8d5;
-    --base3: #fdf6e3;
-    --yellow: #b58900;
-    --orange: #cb4b16;
-    --red: #dc322f;
-    --magenta: #d33682;
-    --violet: #6c71c4;
-    --blue: #268bd2;
-    --cyan: #2aa198;
-    --green: #859900;
+    /* Selenized light and dark palettes, the only color literals in the app. */
+    --bg-0: light-dark(#fbf3db, #103c48);
+    --bg-1: light-dark(#ece3cc, #184956);
+    --bg-2: light-dark(#d5cdb6, #2d5b69);
+    --dim-0: light-dark(#909995, #72898f);
+    --fg-0: light-dark(#53676d, #adbcbc);
+    --fg-1: light-dark(#3a4d53, #cad8d9);
+    --red: light-dark(#d2212d, #fa5750);
+    --green: light-dark(#489100, #75b938);
+    --yellow: light-dark(#ad8900, #dbb32d);
+    --blue: light-dark(#0072d4, #4695f7);
+    --magenta: light-dark(#ca4898, #f275be);
+    --cyan: light-dark(#009c8f, #41c7b9);
+    --orange: light-dark(#c25d1e, #ed8649);
+    --violet: light-dark(#8762c6, #af88eb);
+    /* Dark bg_0 in both schemes: backdrops and shadows darken, even on a light page. */
+    --scrim: #103c48;
 
-    /* Text is one step stronger than strict Solarized: muted base1 on base3 is too faint. */
-    --bg: light-dark(var(--base2), var(--base03));
-    --surface: light-dark(var(--base3), var(--base02));
-    --fg: light-dark(var(--base01), var(--base1));
-    --muted: light-dark(var(--base00), var(--base0));
-    --border: light-dark(var(--base1), var(--base01));
+    /* Text is one step stronger than Selenized's default: muted fg_0 for secondary text. */
+    --bg: light-dark(var(--bg-1), var(--bg-0));
+    --surface: light-dark(var(--bg-0), var(--bg-1));
+    --fg: var(--fg-1);
+    --muted: var(--fg-0);
+    --border: var(--dim-0);
     --accent: var(--blue);
-    --accent-fg: light-dark(var(--base3), var(--base03));
+    --accent-fg: var(--bg-0);
     --danger: var(--red);
     --warning-bg: color-mix(in srgb, var(--yellow) 20%, var(--bg));
     background: var(--bg);
@@ -321,7 +321,7 @@
   }
 
   .drawer::backdrop {
-    background: color-mix(in srgb, var(--base03) 40%, transparent);
+    background: color-mix(in srgb, var(--scrim) 40%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
