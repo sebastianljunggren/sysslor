@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '../test/fixtures';
-import { ApiError, WRITE_TIMEOUT_MS, createTask, deleteCompletion, getProject, isUnauthorized, putCompletion, subscribe, uuidv7 } from './client';
+import {
+  ApiError,
+  CONNECT_TIMEOUT_MS,
+  RETRY_TIMEOUT_MS,
+  STALE_MS,
+  WRITE_TIMEOUT_MS, createTask, deleteCompletion, getProject, isUnauthorized, putCompletion, subscribe, uuidv7 } from './client';
 
 describe('request', () => {
   it('sends JSON only when there is a body', async () => {
@@ -132,9 +137,19 @@ class FakeEventSource {
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
   onmessage: ((message: { data: string }) => void) | null = null;
+  listeners = new Map<string, () => void>();
 
   constructor(readonly url: string) {
     FakeEventSource.instances.push(this);
+  }
+
+  addEventListener(type: string, listener: () => void) {
+    this.listeners.set(type, listener);
+  }
+
+  open() {
+    this.readyState = FakeEventSource.OPEN;
+    this.onopen?.();
   }
 
   close() {
@@ -178,14 +193,90 @@ describe('subscribe', () => {
     expect(onChange.mock.calls).toEqual([[null], [1]]);
   });
 
-  it('leaves transient errors to the browser to retry', () => {
+  it('leaves transient errors to the browser to retry for a while', () => {
     unsubscribe = subscribe(onChange, onConnection);
     FakeEventSource.instances[0].onerror?.();
-    vi.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(RETRY_TIMEOUT_MS - 1);
 
     expect(onConnection).toHaveBeenCalledWith(false);
     expect(onChange).not.toHaveBeenCalled();
     expect(FakeEventSource.instances).toHaveLength(1);
+
+    // E.g. the retry hangs in a connect after the network changed.
+    vi.advanceTimersByTime(1);
+    expect(FakeEventSource.instances[0].readyState).toBe(FakeEventSource.CLOSED);
+    expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it('replaces a connect that does not open in time', () => {
+    unsubscribe = subscribe(onChange, onConnection);
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
+
+    expect(onConnection).toHaveBeenCalledWith(false);
+    expect(FakeEventSource.instances[0].readyState).toBe(FakeEventSource.CLOSED);
+    expect(FakeEventSource.instances).toHaveLength(2);
+
+    FakeEventSource.instances[1].open();
+    expect(onConnection).toHaveBeenLastCalledWith(true);
+  });
+
+  it('keeps an open stream while pings or events arrive', () => {
+    unsubscribe = subscribe(onChange, onConnection);
+    const [source] = FakeEventSource.instances;
+    source.open();
+
+    vi.advanceTimersByTime(STALE_MS - 1);
+    source.listeners.get('ping')?.();
+    vi.advanceTimersByTime(STALE_MS - 1);
+    source.onmessage?.({ data: '{"type":"changed","project":1}' });
+    vi.advanceTimersByTime(STALE_MS - 1);
+
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(onConnection).not.toHaveBeenCalledWith(false);
+  });
+
+  it('replaces an open stream that went silent', () => {
+    unsubscribe = subscribe(onChange, onConnection);
+    const [source] = FakeEventSource.instances;
+    source.open();
+
+    vi.advanceTimersByTime(STALE_MS);
+
+    expect(onConnection).toHaveBeenLastCalledWith(false);
+    expect(source.readyState).toBe(FakeEventSource.CLOSED);
+    expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it('reconnects right away when the browser is back online', () => {
+    unsubscribe = subscribe(onChange, onConnection);
+    FakeEventSource.instances[0].onerror?.();
+
+    window.dispatchEvent(new Event('online'));
+
+    expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it('keeps an open stream when the browser is back online', () => {
+    unsubscribe = subscribe(onChange, onConnection);
+    FakeEventSource.instances[0].open();
+
+    window.dispatchEvent(new Event('online'));
+
+    expect(FakeEventSource.instances).toHaveLength(1);
+  });
+
+  it('does not reconnect while hidden or once unsubscribed', () => {
+    unsubscribe = subscribe(onChange, onConnection);
+    setVisibility('hidden');
+    window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(STALE_MS);
+    expect(FakeEventSource.instances).toHaveLength(1);
+
+    setVisibility('visible');
+    unsubscribe();
+    window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(STALE_MS);
+    expect(FakeEventSource.instances).toHaveLength(2);
   });
 
   it('reopens a stream the browser gave up on', () => {

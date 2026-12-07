@@ -174,6 +174,7 @@ describe('connect', () => {
         constructor() {
           sources.push(this);
         }
+        addEventListener() {}
         close() {}
       },
     );
@@ -395,6 +396,7 @@ describe('flushQueue', () => {
     vi.stubGlobal(
       'EventSource',
       class {
+        addEventListener() {}
         close() {}
       },
     );

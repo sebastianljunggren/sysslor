@@ -33,6 +33,7 @@ describe('Shell', () => {
         constructor() {
           streamsOpened++;
         }
+        addEventListener() {}
         close() {}
       },
     );

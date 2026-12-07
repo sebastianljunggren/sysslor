@@ -59,7 +59,8 @@ impl Events {
 }
 
 /// Streams change notifications. Clients refetch on (re)connect, so events missed
-/// while disconnected don't matter.
+/// while disconnected don't matter. The keep-alive is a `ping` event rather than a
+/// comment, so clients can see it and replace a stream that died without an error.
 pub async fn stream(
     State(state): State<AppState>,
 ) -> Sse<impl Stream<Item = Result<sse::Event, axum::Error>>> {
@@ -67,7 +68,13 @@ pub async fn stream(
         .events
         .subscribe()
         .map(|event| sse::Event::default().json_data(event));
-    Sse::new(events).keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
+    // Without data the browser doesn't dispatch the event, and axum skips empty data.
+    let ping = sse::Event::default().event("ping").data("ping");
+    Sse::new(events).keep_alive(
+        KeepAlive::new()
+            .interval(Duration::from_secs(15))
+            .event(ping),
+    )
 }
 
 #[cfg(test)]
