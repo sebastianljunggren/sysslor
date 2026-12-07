@@ -37,6 +37,16 @@ export const isUnauthorized = (error: unknown) =>
 // either: the service worker has its own timeout and then answers from its cache.
 export const WRITE_TIMEOUT_MS = 5000;
 
+// The event stream has the same problem: after a network change (VPN on or off) the
+// browser's own reconnect can hang for minutes, and the "no connection" banner with it.
+// So a connect that doesn't open in time is replaced. After an error the browser waits
+// about 3 s before retrying, so that attempt gets longer.
+export const CONNECT_TIMEOUT_MS = 5000;
+export const RETRY_TIMEOUT_MS = 10_000;
+// A stream can also die without an error. The server pings every 15 s, so this means
+// more than two missed pings.
+export const STALE_MS = 40_000;
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const controller = new AbortController();
   const idempotentWrite = method === 'PUT' || method === 'DELETE';
@@ -105,13 +115,26 @@ export function subscribe(
 ): () => void {
   let source: EventSource | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
   const close = () => {
     clearTimeout(retry);
+    clearTimeout(watchdog);
     source?.close();
+  };
+  const restart = () => {
+    onConnection(false);
+    close();
+    open();
+  };
+  const arm = (ms: number) => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(restart, ms);
   };
   const open = () => {
     source = new EventSource('/api/events');
+    arm(CONNECT_TIMEOUT_MS);
     source.onopen = () => {
+      arm(STALE_MS);
       onConnection(true);
       onChange(null);
     };
@@ -119,15 +142,21 @@ export function subscribe(
       onConnection(false);
       // EventSource retries network errors by itself, but gives up for good on an
       // error status: a 401 (logged out) or a 502 from the ingress during a deploy.
-      if (source?.readyState !== EventSource.CLOSED) return;
+      if (source?.readyState !== EventSource.CLOSED) {
+        arm(RETRY_TIMEOUT_MS);
+        return;
+      }
+      clearTimeout(watchdog);
       // A refetch surfaces the reason, e.g. by showing the login form.
       onChange(null);
       retry = setTimeout(open, 5000);
     };
     source.onmessage = (message) => {
+      arm(STALE_MS);
       const event: Event = JSON.parse(message.data);
       onChange(event.project);
     };
+    source.addEventListener('ping', () => arm(STALE_MS));
   };
   // Background tabs and locked phones drop the connection and throttle the timers
   // that would reconnect it, so the page would show a stale "no connection" when
@@ -136,10 +165,17 @@ export function subscribe(
     close();
     if (document.visibilityState === 'visible') open();
   };
+  // Don't wait for the watchdog when the OS says the network is back.
+  const onOnline = () => {
+    if (document.visibilityState === 'hidden') return;
+    if (source?.readyState !== EventSource.OPEN) restart();
+  };
   document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('online', onOnline);
   if (document.visibilityState !== 'hidden') open();
   return () => {
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('online', onOnline);
     close();
   };
 }
