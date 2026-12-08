@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/sebastianljunggren/sysslor/compare/v1.3.1...v1.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* open the event stream right away behind reverse proxies ([#177](https://github.com/sebastianljunggren/sysslor/issues/177)) ([f52bcc2](https://github.com/sebastianljunggren/sysslor/commit/f52bcc2a26378b8e10f416b03d6d7ea483e0a3aa))
+
 ## [1.3.1](https://github.com/sebastianljunggren/sysslor/compare/v1.3.0...v1.3.1) (2026-12-07)
 
 
