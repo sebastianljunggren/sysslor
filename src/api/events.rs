@@ -2,6 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::State;
+use axum::http::HeaderName;
+use axum::response::IntoResponse;
 use axum::response::sse::{self, KeepAlive, Sse};
 use futures_util::{Stream, StreamExt, stream};
 use tokio::sync::broadcast::error::RecvError;
@@ -61,20 +63,25 @@ impl Events {
 /// Streams change notifications. Clients refetch on (re)connect, so events missed
 /// while disconnected don't matter. The keep-alive is a `ping` event rather than a
 /// comment, so clients can see it and replace a stream that died without an error.
-pub async fn stream(
-    State(state): State<AppState>,
-) -> Sse<impl Stream<Item = Result<sse::Event, axum::Error>>> {
+///
+/// Clients also replace a stream that doesn't open within a few seconds, so it must get
+/// through reverse proxies right away. Some (e.g. Traefik) hold the response headers until
+/// the first body bytes, hence the ping on connect. Others (e.g. nginx) buffer the body by
+/// default, which `X-Accel-Buffering: no` turns off.
+pub async fn stream(State(state): State<AppState>) -> impl IntoResponse {
+    // Without data the browser doesn't dispatch the event, and axum skips empty data.
+    let ping = sse::Event::default().event("ping").data("ping");
     let events = state
         .events
         .subscribe()
         .map(|event| sse::Event::default().json_data(event));
-    // Without data the browser doesn't dispatch the event, and axum skips empty data.
-    let ping = sse::Event::default().event("ping").data("ping");
-    Sse::new(events).keep_alive(
+    let events = stream::once(std::future::ready(Ok(ping.clone()))).chain(events);
+    let sse = Sse::new(events).keep_alive(
         KeepAlive::new()
             .interval(Duration::from_secs(15))
             .event(ping),
-    )
+    );
+    ([(HeaderName::from_static("x-accel-buffering"), "no")], sse)
 }
 
 #[cfg(test)]
@@ -243,8 +250,14 @@ mod tests {
             response.headers()[header::CONTENT_TYPE],
             "text/event-stream"
         );
+        assert_eq!(response.headers()["x-accel-buffering"], "no");
         let mut body = response.into_body();
         let timeout = Duration::from_secs(5);
+
+        // Sent right away, so proxies pass the response on before the first keep-alive.
+        let frame = tokio::time::timeout(timeout, body.frame()).await.unwrap();
+        let data = frame.unwrap().unwrap().into_data().unwrap();
+        assert_eq!(data, "event: ping\ndata: ping\n\n");
 
         state.events.changed(Some(1));
         let frame = tokio::time::timeout(timeout, body.frame()).await.unwrap();
