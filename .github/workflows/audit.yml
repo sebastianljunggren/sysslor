@@ -21,6 +21,10 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-26.04
+    env:
+      # Not TRIVY_VERSION: trivy reads TRIVY_* variables as its own flags.
+      # renovate: datasource=github-releases depName=aquasecurity/trivy
+      SCAN_TRIVY_VERSION: v0.77.0
     steps:
       # The triggering commit; on the schedule that's main, which supplies .trivyignore.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -45,6 +49,7 @@ jobs:
           # Every npm package is a devDependency, including the ones bundled into web/dist.
           TRIVY_INCLUDE_DEV_DEPS: "true"
         with:
+          version: ${{ env.SCAN_TRIVY_VERSION }}
           scan-type: fs
           scan-ref: ${{ steps.release.outputs.tag && 'release' || '.' }}
           scanners: vuln,secret,misconfig
