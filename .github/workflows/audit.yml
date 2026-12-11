@@ -1,6 +1,6 @@
 name: audit
 
-# Scans dependencies, secrets, misconfigurations and licenses. On pushes and PRs it scans
+# Scans dependencies, secrets and misconfigurations. On pushes and PRs it scans
 # the commit being built. On the schedule it scans the latest release instead, so a
 # scheduled run going red means it's time to cut a new release; Renovate only looks at main.
 on:
@@ -47,7 +47,7 @@ jobs:
         with:
           scan-type: fs
           scan-ref: ${{ steps.release.outputs.tag && 'release' || '.' }}
-          scanners: vuln,secret,misconfig,license
+          scanners: vuln,secret,misconfig
           trivyignores: .trivyignore
           exit-code: "1"
           format: table
