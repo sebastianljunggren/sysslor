@@ -1,0 +1,5 @@
+# Findings accepted by .github/workflows/audit.yml. Applies to the release scans too, since
+# the workflow reads this file from main, not from the release tag.
+
+# No HEALTHCHECK: the image is FROM scratch, so there's nothing to run a health check with.
+AVD-DS-0026
