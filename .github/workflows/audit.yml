@@ -1,0 +1,46 @@
+name: audit
+
+# Scans dependencies, secrets, misconfigurations and licenses. On pushes and PRs it scans
+# the commit being built. On the schedule it scans the latest release instead, so a
+# scheduled run going red means it's time to cut a new release; Renovate only looks at main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-26.04
+    steps:
+      - id: release
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        name: Resolve the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+          echo "Scanning $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      # An empty ref (push and PR) checks out the commit that triggered the run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+      # The image is a static binary on scratch, so Cargo.lock and web/package-lock.json
+      # cover everything it ships (and dev dependencies on top).
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig,license
+          exit-code: "1"
+          format: table
