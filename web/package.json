@@ -19,7 +19,7 @@
     "icons": "node scripts/icons.js"
   },
   "devDependencies": {
-    "@inlang/paraglide-js": "3.5.0",
+    "@inlang/paraglide-js": "3.5.1",
     "@playwright/test": "1.66.0",
     "@resvg/resvg-js": "2.6.2",
     "@sveltejs/adapter-static": "4.0.1",
