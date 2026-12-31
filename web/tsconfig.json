@@ -8,5 +8,13 @@
     "verbatimModuleSyntax": true
   },
   "include": ["src", "test", "*"],
-  "exclude": ["src/service-worker"]
+  "exclude": ["src/service-worker"],
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper",
+      "include": [
+        "src/**/*"
+      ]
+    }
+  ]
 }
